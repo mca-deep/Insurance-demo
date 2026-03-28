@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>InsurePro — Agent App</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#1e3a5f;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+
+/* ── PHONE FRAME (desktop) ── */
+.phone-outer{width:390px;background:#0f172a;border-radius:52px;padding:12px;box-shadow:0 40px 100px rgba(0,0,0,.6),inset 0 0 0 2px #334155;position:relative;flex-shrink:0}
+.phone-notch{width:120px;height:32px;background:#0f172a;border-radius:0 0 20px 20px;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;justify-content:center}
+.notch-camera{width:12px;height:12px;background:#1e293b;border-radius:50%;border:2px solid #334155}
+.phone-inner{width:100%;height:812px;background:#fff;border-radius:42px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.screen-wrap{flex:1;overflow:hidden;position:relative}
+.screen{position:absolute;inset:0;overflow-y:auto;display:none;flex-direction:column}
+.screen.active{display:flex}
+
+/* Desktop hint */
+.desktop-hint{margin-top:20px;text-align:center;color:rgba(255,255,255,.5);font-size:13px;max-width:390px;line-height:1.6}
+.desktop-hint .url-hint{background:rgba(255,255,255,.1);border-radius:8px;padding:10px 16px;margin-top:10px;font-size:12px;color:rgba(255,255,255,.7)}
+.desktop-hint strong{color:#fff}
+
+/* ── FULL SCREEN on mobile ── */
+@media(max-width:430px){
+  body{background:#fff;padding:0;display:block;min-height:100vh}
+  .phone-outer{width:100%;border-radius:0;padding:0;box-shadow:none;background:#fff}
+  .phone-notch,.desktop-hint{display:none}
+  .phone-inner{border-radius:0;height:100vh}
+}
+
+/* ── STATUS BAR ── */
+.status-bar{height:44px;background:#1e3a5f;display:flex;align-items:center;justify-content:space-between;padding:0 18px;flex-shrink:0;position:relative}
+.status-bar .time{color:#fff;font-size:13px;font-weight:700}
+.status-bar .icons{display:flex;align-items:center;gap:5px;color:#fff;font-size:11px}
+@media(max-width:430px){.status-bar{padding-top:env(safe-area-inset-top)}}
+
+/* ── APP HEADER ── */
+.app-header{background:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #f1f5f9;flex-shrink:0}
+.app-header h3{font-size:17px;font-weight:700;color:#1e293b}
+.back-btn{width:34px;height:34px;border-radius:50%;background:#f1f5f9;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+.back-btn:hover{background:#e2e8f0}
+.header-icon{font-size:20px;cursor:pointer}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{height:60px;background:#fff;border-top:1px solid #e2e8f0;display:flex;align-items:stretch;flex-shrink:0}
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;gap:3px;transition:color .15s;color:#94a3b8;padding:6px 0;font-size:10px;font-weight:600;position:relative}
+.bnav-item .bicon{font-size:20px;line-height:1}
+.bnav-item.active{color:#2563eb}
+.bnav-item .bbadge{position:absolute;top:8px;right:calc(50% - 20px);background:#ef4444;color:#fff;border-radius:10px;padding:1px 5px;font-size:9px;font-weight:700}
+
+/* ── SCREENS ── */
+.scr-content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+/* SPLASH */
+.splash-wrap{background:linear-gradient(160deg,#1e3a5f 0%,#2563eb 100%);flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px}
+.splash-logo{width:80px;height:80px;background:rgba(255,255,255,.15);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:40px;border:2px solid rgba(255,255,255,.25)}
+.splash-title{font-size:26px;font-weight:800;color:#fff;text-align:center}
+.splash-sub{font-size:14px;color:rgba(255,255,255,.7);text-align:center}
+.splash-loader{width:40px;height:4px;background:rgba(255,255,255,.2);border-radius:4px;overflow:hidden;margin-top:20px}
+.splash-loader::after{content:'';display:block;height:100%;width:0;background:#fff;border-radius:4px;animation:load 2s ease forwards}
+@keyframes load{to{width:100%}}
+
+/* LOGIN */
+.login-screen{background:#f8fafc;flex:1;display:flex;flex-direction:column;padding:32px 24px;gap:8px}
+.login-top{text-align:center;margin-bottom:20px}
+.login-logo-sm{width:54px;height:54px;background:linear-gradient(135deg,#1e40af,#3b82f6);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:10px}
+.login-top h2{font-size:22px;font-weight:800;color:#1e293b}
+.login-top p{font-size:13px;color:#64748b;margin-top:3px}
+.inp-group{margin-bottom:16px}
+.inp-label{font-size:13px;font-weight:600;color:#374151;margin-bottom:7px;display:block}
+.inp{width:100%;padding:13px 15px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:15px;outline:none;background:#fff;font-family:inherit;transition:border-color .2s}
+.inp:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.btn-main{width:100%;padding:14px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;transition:background .2s;margin-top:4px}
+.btn-main:hover{background:#1d4ed8}
+.btn-main:active{background:#1e40af;transform:scale(.98)}
+.hint-box{background:#eff6ff;border-radius:10px;padding:11px 14px;font-size:12px;color:#1d4ed8;text-align:center;margin-top:8px}
+
+/* OTP */
+.otp-title{text-align:center;padding:28px 24px 16px}
+.otp-title h3{font-size:20px;font-weight:800;color:#1e293b}
+.otp-title p{font-size:13px;color:#64748b;margin-top:5px;line-height:1.5}
+.otp-phone{font-weight:700;color:#2563eb}
+.otp-boxes{display:flex;gap:12px;justify-content:center;padding:16px 24px;margin-bottom:4px}
+.otp-box{width:52px;height:58px;border:2px solid #e2e8f0;border-radius:12px;font-size:24px;font-weight:700;text-align:center;outline:none;color:#1e293b;background:#fff;transition:border-color .2s}
+.otp-box:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.otp-actions{padding:0 24px}
+.resend{text-align:center;font-size:13px;color:#64748b;margin-top:14px}
+.resend a{color:#2563eb;font-weight:600;cursor:pointer;text-decoration:none}
+
+/* HOME */
+.home-header{background:linear-gradient(135deg,#1e3a5f,#2563eb);padding:20px 20px 28px;color:#fff}
+.home-welcome{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:4px}
+.home-name{font-size:20px;font-weight:800}
+.home-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.h-stat{background:rgba(255,255,255,.15);border-radius:12px;padding:12px;backdrop-filter:blur(10px)}
+.h-stat .hs-val{font-size:22px;font-weight:800;color:#fff}
+.h-stat .hs-lbl{font-size:11px;color:rgba(255,255,255,.7);margin-top:2px}
+.home-body{padding:16px}
+.section-title{font-size:13px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;margin-top:4px}
+.quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.qa-card{background:#fff;border-radius:14px;padding:16px;border:1.5px solid #e2e8f0;cursor:pointer;transition:all .15s;text-align:center}
+.qa-card:hover{border-color:#2563eb;box-shadow:0 4px 16px rgba(37,99,235,.15)}
+.qa-card:active{transform:scale(.97)}
+.qa-icon{font-size:26px;margin-bottom:8px}
+.qa-label{font-size:13px;font-weight:700;color:#1e293b}
+.qa-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+.activity-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #f1f5f9}
+.activity-item:last-child{border-bottom:none}
+.a-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.a-text{font-size:13px;color:#374151;line-height:1.4}
+.a-time{font-size:11px;color:#94a3b8;margin-top:2px}
+
+/* MY NUMBERS */
+.num-header{background:linear-gradient(135deg,#1e3a5f,#2563eb);padding:18px 20px 22px;color:#fff}
+.num-header h3{font-size:18px;font-weight:800}
+.num-header p{font-size:13px;color:rgba(255,255,255,.7);margin-top:3px}
+.num-chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.chip{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer}
+.chip-all{background:rgba(255,255,255,.25);color:#fff}
+.chip-new{background:#eff6ff;color:#1d4ed8}
+.chip-done{background:#dcfce7;color:#15803d}
+.chip-back{background:#fef9c3;color:#92400e}
+.num-list{background:#fff}
+.num-item{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid #f8fafc;cursor:pointer;transition:background .15s}
+.num-item:last-child{border-bottom:none}
+.num-item:hover,.num-item:active{background:#f8fafc}
+.ni-avatar{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ni-info{flex:1;min-width:0}
+.ni-name{font-size:14px;font-weight:700;color:#1e293b}
+.ni-phone{font-size:13px;color:#64748b;margin-top:1px}
+.ni-note{font-size:11px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ni-badge{flex-shrink:0}
+.arrow{color:#cbd5e1;font-size:16px;flex-shrink:0}
+
+/* BADGES */
+.tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.t-new{background:#eff6ff;color:#1d4ed8}
+.t-interested{background:#dcfce7;color:#15803d}
+.t-not{background:#fee2e2;color:#b91c1c}
+.t-back{background:#fef9c3;color:#92400e}
+.t-missed{background:#ffedd5;color:#c2410c}
+.t-called{background:#e0e7ff;color:#4338ca}
+
+/* NUMBER DETAIL */
+.detail-hero{background:linear-gradient(135deg,#1e3a5f,#2563eb);padding:24px 20px;color:#fff;text-align:center}
+.dh-avatar{width:70px;height:70px;background:rgba(255,255,255,.15);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px}
+.dh-name{font-size:20px;font-weight:800}
+.dh-phone{font-size:16px;color:rgba(255,255,255,.8);margin-top:4px}
+.dh-batch{font-size:12px;color:rgba(255,255,255,.6);margin-top:6px}
+.call-btn{display:flex;align-items:center;justify-content:center;gap:10px;background:#16a34a;color:#fff;border:none;border-radius:16px;padding:16px;font-size:17px;font-weight:800;cursor:pointer;text-decoration:none;transition:all .2s;width:100%}
+.call-btn:hover{background:#15803d}
+.call-btn:active{transform:scale(.97)}
+.detail-body{padding:18px}
+.status-section{background:#fff;border-radius:16px;border:1.5px solid #e2e8f0;overflow:hidden;margin-bottom:16px}
+.ss-title{padding:14px 16px;border-bottom:1px solid #f1f5f9;font-size:13px;font-weight:700;color:#374151}
+.ss-body{padding:16px}
+.status-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sopt{padding:12px;border:2px solid #e2e8f0;border-radius:12px;cursor:pointer;transition:all .15s;text-align:center}
+.sopt:hover{border-color:#2563eb}
+.sopt.selected{border-color:#2563eb;background:#eff6ff}
+.sopt .sopt-icon{font-size:20px;margin-bottom:4px}
+.sopt .sopt-label{font-size:12px;font-weight:700;color:#374151}
+.notes-inp{width:100%;border:1.5px solid #e2e8f0;border-radius:10px;padding:11px 13px;font-size:13px;font-family:inherit;outline:none;resize:none;height:75px;transition:border-color .2s}
+.notes-inp:focus{border-color:#2563eb}
+.save-btn{width:100%;padding:14px;background:#2563eb;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-top:12px;transition:all .2s}
+.save-btn:active{transform:scale(.98)}
+.history-item{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid #f8fafc}
+.history-item:last-child{border-bottom:none}
+.hist-dot{width:8px;height:8px;border-radius:50%;background:#2563eb;margin-top:5px;flex-shrink:0}
+.hist-text{font-size:13px;color:#374151}
+.hist-time{font-size:11px;color:#94a3b8;margin-top:2px}
+
+/* MY LEADS */
+.mleads-body{padding:16px}
+.lead-card{background:#fff;border-radius:14px;border:1.5px solid #e2e8f0;padding:16px;margin-bottom:12px;cursor:pointer;transition:box-shadow .15s}
+.lead-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.lc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.lc-name{font-size:15px;font-weight:700;color:#1e293b}
+.lc-date{font-size:11px;color:#94a3b8;margin-top:2px}
+.lc-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.lc-detail{display:flex;align-items:center;gap:5px;font-size:12px;color:#64748b}
+.add-lead-fab{position:fixed;bottom:80px;right:20px;width:52px;height:52px;background:#2563eb;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;box-shadow:0 4px 16px rgba(37,99,235,.4);cursor:pointer;transition:all .15s;z-index:50}
+.add-lead-fab:active{transform:scale(.93)}
+
+/* ADD LEAD */
+.add-lead-body{padding:16px;background:#f8fafc;flex:1}
+.form-card{background:#fff;border-radius:14px;border:1.5px solid #e2e8f0;padding:18px;margin-bottom:14px}
+.fc-title{font-size:13px;font-weight:700;color:#374151;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.type-opt{padding:12px 8px;border:2px solid #e2e8f0;border-radius:10px;cursor:pointer;text-align:center;transition:all .15s}
+.type-opt .to-icon{font-size:20px;margin-bottom:4px}
+.type-opt .to-label{font-size:12px;font-weight:700;color:#374151}
+.type-opt.selected{border-color:#2563eb;background:#eff6ff}
+
+/* COMMISSION */
+.comm-body{padding:16px}
+.comm-summary{background:linear-gradient(135deg,#1e3a5f,#2563eb);border-radius:16px;padding:20px;color:#fff;margin-bottom:16px;text-align:center}
+.cs-title{font-size:13px;color:rgba(255,255,255,.7)}
+.cs-amount{font-size:36px;font-weight:900;margin:6px 0}
+.cs-period{font-size:12px;color:rgba(255,255,255,.6)}
+.comm-card{background:#fff;border-radius:14px;border:1.5px solid #e2e8f0;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+.cc-icon{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.cc-name{font-size:13px;font-weight:700;color:#1e293b}
+.cc-detail{font-size:12px;color:#64748b;margin-top:2px}
+.cc-amount{margin-left:auto;font-size:15px;font-weight:800;color:#16a34a;white-space:nowrap}
+
+/* PROFILE */
+.profile-header{background:linear-gradient(135deg,#1e3a5f,#2563eb);padding:28px 20px;text-align:center;color:#fff}
+.prof-avatar{width:72px;height:72px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 12px;border:3px solid rgba(255,255,255,.3)}
+.prof-name{font-size:20px;font-weight:800}
+.prof-id{font-size:13px;color:rgba(255,255,255,.7);margin-top:4px}
+.profile-body{padding:16px}
+.prow{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #f1f5f9}
+.prow:last-child{border-bottom:none}
+.pr-label{font-size:12px;color:#94a3b8;font-weight:500}
+.pr-value{font-size:13px;font-weight:600;color:#1e293b}
+
+/* SUCCESS TOAST */
+.mob-toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:600;z-index:999;display:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+
+<div style="display:flex;flex-direction:column;align-items:center">
+<div class="phone-outer">
+  <div class="phone-notch"><div class="notch-camera"></div></div>
+  <div class="phone-inner">
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <span class="time">9:41</span>
+      <span class="icons">📶 🔋</span>
+    </div>
+
+    <div class="screen-wrap" id="screenWrap">
+
+      <!-- ══ SPLASH ══ -->
+      <div class="screen active" id="s-splash" style="background:linear-gradient(160deg,#1e3a5f 0%,#2563eb 100%)">
+        <div class="splash-wrap">
+          <div class="splash-logo">🛡️</div>
+          <div class="splash-title">InsurePro</div>
+          <div class="splash-sub">Agent &amp; Call Center App</div>
+          <div class="splash-loader"></div>
+        </div>
+      </div>
+
+      <!-- ══ LOGIN ══ -->
+      <div class="screen" id="s-login">
+        <div class="scr-content login-screen">
+          <div class="login-top">
+            <div class="login-logo-sm">🛡️</div>
+            <h2>Welcome Back</h2>
+            <p>InsurePro Agent &amp; Call Center App</p>
+          </div>
+          <div class="inp-group">
+            <label class="inp-label">Mobile Number</label>
+            <input class="inp" type="tel" id="loginPhone" value="98765 43210" placeholder="+91 XXXXX XXXXX" style="font-size:17px;letter-spacing:.03em">
+          </div>
+          <button class="btn-main" onclick="goOtp()">Send OTP →</button>
+          <div class="hint-box">Demo: tap <strong>Send OTP</strong>, then enter any 4-digit OTP<br>(pre-filled: <strong>1 2 3 4</strong>)</div>
+        </div>
+      </div>
+
+      <!-- ══ OTP ══ -->
+      <div class="screen" id="s-otp">
+        <div class="scr-content" style="background:#f8fafc;flex:1">
+          <div class="otp-title">
+            <div style="font-size:36px;margin-bottom:10px">📱</div>
+            <h3>Verify OTP</h3>
+            <p>A 4-digit code was sent to<br><span class="otp-phone">+91 98765 43210</span></p>
+          </div>
+          <div class="otp-boxes">
+            <input class="otp-box" type="text" maxlength="1" value="1" id="o1" oninput="otpNext(this,'o2')">
+            <input class="otp-box" type="text" maxlength="1" value="2" id="o2" oninput="otpNext(this,'o3')">
+            <input class="otp-box" type="text" maxlength="1" value="3" id="o3" oninput="otpNext(this,'o4')">
+            <input class="otp-box" type="text" maxlength="1" value="4" id="o4">
+          </div>
+          <div class="otp-actions">
+            <button class="btn-main" onclick="doOtpLogin()">Verify &amp; Login</button>
+            <div class="resend">Didn't receive? &nbsp;<a>Resend OTP</a> (30s)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ HOME ══ -->
+      <div class="screen" id="s-home">
+        <div class="home-header">
+          <div class="home-welcome">Good morning,</div>
+          <div class="home-name">Rahul Sharma 👋</div>
+          <div class="home-stats">
+            <div class="h-stat"><div class="hs-val">24</div><div class="hs-lbl">Numbers Assigned</div></div>
+            <div class="h-stat"><div class="hs-val">8</div><div class="hs-lbl">Calls Remaining</div></div>
+            <div class="h-stat"><div class="hs-val">3</div><div class="hs-lbl">Interested Today</div></div>
+            <div class="h-stat"><div class="hs-val">12</div><div class="hs-lbl">My Leads</div></div>
+          </div>
+        </div>
+        <div class="scr-content home-body">
+          <div class="section-title">Quick Actions</div>
+          <div class="quick-actions">
+            <div class="qa-card" onclick="gotoScreen('s-numbers')"><div class="qa-icon">📋</div><div class="qa-label">My Numbers</div><div class="qa-sub">8 pending calls</div></div>
+            <div class="qa-card" onclick="gotoScreen('s-add-lead')"><div class="qa-icon">➕</div><div class="qa-label">Add Lead</div><div class="qa-sub">Submit new lead</div></div>
+            <div class="qa-card" onclick="gotoScreen('s-leads')"><div class="qa-icon">🎯</div><div class="qa-label">My Leads</div><div class="qa-sub">12 submitted</div></div>
+            <div class="qa-card" onclick="gotoScreen('s-commission')"><div class="qa-icon">💰</div><div class="qa-label">Commission</div><div class="qa-sub">₹3,450 earned</div></div>
+          </div>
+          <div class="section-title">Today's Activity</div>
+          <div class="activity-item"><div class="a-icon" style="background:#dcfce7">✅</div><div><div class="a-text"><strong>Rajesh Verma</strong> marked as Interested</div><div class="a-time">10:15 AM — Health Insurance</div></div></div>
+          <div class="activity-item"><div class="a-icon" style="background:#fef9c3">📞</div><div><div class="a-text">Called <strong>Sunita Rao</strong> — will call back after 5 PM</div><div class="a-time">10:32 AM</div></div></div>
+          <div class="activity-item"><div class="a-icon" style="background:#eff6ff">🎯</div><div><div class="a-text">New lead submitted — <strong>Priya Singh</strong> (Health)</div><div class="a-time">9:45 AM</div></div></div>
+          <div style="height:10px"></div>
+        </div>
+      </div>
+
+      <!-- ══ MY NUMBERS ══ -->
+      <div class="screen" id="s-numbers">
+        <div class="app-header">
+          <div class="back-btn" onclick="gotoScreen('s-home')">←</div>
+          <h3>My Numbers</h3>
+          <div class="header-icon">🔍</div>
+        </div>
+        <div class="num-header">
+          <h3>24 Numbers Assigned</h3>
+          <p>Deadline: 31 March 2026 &nbsp;|&nbsp; HDFC Leads Batch</p>
+          <div class="num-chips">
+            <div class="chip chip-all">All (24)</div>
+            <div class="chip chip-new">New (8)</div>
+            <div class="chip chip-done">Interested (3)</div>
+            <div class="chip chip-back">Call Back (2)</div>
+          </div>
+        </div>
+        <div class="scr-content num-list">
+          <div class="num-item" onclick="gotoScreen('s-call-detail')">
+            <div class="ni-avatar" style="background:#dcfce7">😊</div>
+            <div class="ni-info">
+              <div class="ni-name">Rajesh Verma</div>
+              <div class="ni-phone">+91 98765 43210</div>
+              <div class="ni-note">Wants family health cover</div>
+            </div>
+            <div class="ni-badge"><span class="tag t-interested">Interested</span></div>
+            <div class="arrow">›</div>
+          </div>
+          <div class="num-item" onclick="gotoScreen('s-call-detail')">
+            <div class="ni-avatar" style="background:#fef9c3">🕐</div>
+            <div class="ni-info">
+              <div class="ni-name">Sunita Rao</div>
+              <div class="ni-phone">+91 87654 32109</div>
+              <div class="ni-note">Call back after 5 PM</div>
+            </div>
+            <div class="ni-badge"><span class="tag t-back">Call Back</span></div>
+            <div class="arrow">›</div>
+          </div>
+          <div class="num-item" onclick="gotoScreen('s-call-detail')">
+            <div class="ni-avatar" style="background:#eff6ff">👤</div>
+            <div class="ni-info">
+              <div class="ni-name">Deepak Joshi</div>
+              <div class="ni-phone">+91 76543 21098</div>
+              <div class="ni-note">Not called yet</div>
+            </div>
+            <div class="ni-badge"><span class="tag t-new">New</span></div>
+            <div class="arrow">›</div>
+          </div>
+          <div class="num-item" onclick="gotoScreen('s-call-detail')">
+            <div class="ni-avatar" style="background:#eff6ff">👤</div>
+            <div class="ni-info">
+              <div class="ni-name">Kavita Singh</div>
+              <div class="ni-phone">+91 65432 10987</div>
+              <div class="ni-note">Not called yet</div>
+            </div>
+            <div class="ni-badge"><span class="tag t-new">New</span></div>
+            <div class="arrow">›</div>
+          </div>
+          <div class="num-item" onclick="gotoScreen('s-call-detail')">
+            <div class="ni-avatar" style="background:#ffedd5">📵</div>
+            <div class="ni-info">
+              <div class="ni-name">Anita Sharma</div>
+              <div class="ni-phone">+91 54321 09876</div>
+              <div class="ni-note">3 attempts, no answer</div>
+            </div>
+            <div class="ni-badge"><span class="tag t-missed">Not Reachable</span></div>
+            <div class="arrow">›</div>
+          </div>
+          <div class="num-item" onclick="gotoScreen('s-call-detail')">
+            <div class="ni-avatar" style="background:#fee2e2">❌</div>
+            <div class="ni-info">
+              <div class="ni-name">Mohan Lal</div>
+              <div class="ni-phone">+91 43210 98765</div>
+              <div class="ni-note">Has existing policy</div>
+            </div>
+            <div class="ni-badge"><span class="tag t-not">Not Interested</span></div>
+            <div class="arrow">›</div>
+          </div>
+          <div class="num-item" onclick="gotoScreen('s-call-detail')">
+            <div class="ni-avatar" style="background:#eff6ff">👤</div>
+            <div class="ni-info">
+              <div class="ni-name">Rajan Iyer</div>
+              <div class="ni-phone">+91 32109 87654</div>
+              <div class="ni-note">Not called yet</div>
+            </div>
+            <div class="ni-badge"><span class="tag t-new">New</span></div>
+            <div class="arrow">›</div>
+          </div>
+          <div class="num-item" onclick="gotoScreen('s-call-detail')">
+            <div class="ni-avatar" style="background:#eff6ff">👤</div>
+            <div class="ni-info">
+              <div class="ni-name">Priya Mehta</div>
+              <div class="ni-phone">+91 21098 76543</div>
+              <div class="ni-note">Not called yet</div>
+            </div>
+            <div class="ni-badge"><span class="tag t-new">New</span></div>
+            <div class="arrow">›</div>
+          </div>
+          <div style="height:10px"></div>
+        </div>
+      </div>
+
+      <!-- ══ CALL DETAIL ══ -->
+      <div class="screen" id="s-call-detail">
+        <div class="app-header">
+          <div class="back-btn" onclick="gotoScreen('s-numbers')">←</div>
+          <h3>Customer Detail</h3>
+          <div></div>
+        </div>
+        <div class="scr-content">
+          <div class="detail-hero">
+            <div class="dh-avatar">👤</div>
+            <div class="dh-name">Deepak Joshi</div>
+            <div class="dh-phone">+91 76543 21098</div>
+            <div class="dh-batch">HDFC Leads March 2026 &nbsp;•&nbsp; Assigned 28 Mar</div>
+          </div>
+          <div style="padding:16px">
+            <a href="tel:+917654321098" class="call-btn">
+              📞 &nbsp; Call Now
+            </a>
+            <p style="text-align:center;font-size:11px;color:#94a3b8;margin-top:8px">Tap to open phone dialer</p>
+            <div class="status-section" style="margin-top:16px">
+              <div class="ss-title">Update Call Status</div>
+              <div class="ss-body">
+                <div class="status-opts">
+                  <div class="sopt" onclick="selectStatus(this,'interested')"><div class="sopt-icon">😊</div><div class="sopt-label">Interested</div></div>
+                  <div class="sopt" onclick="selectStatus(this,'not')"><div class="sopt-icon">❌</div><div class="sopt-label">Not Interested</div></div>
+                  <div class="sopt" onclick="selectStatus(this,'callback')"><div class="sopt-icon">🕐</div><div class="sopt-label">Call Back</div></div>
+                  <div class="sopt" onclick="selectStatus(this,'missed')"><div class="sopt-icon">📵</div><div class="sopt-label">Not Reachable</div></div>
+                </div>
+                <textarea class="notes-inp" placeholder="Add notes (optional) — e.g. interested in term life plan, follow up next week"></textarea>
+                <button class="save-btn" onclick="saveStatus()">Save &amp; Update Status</button>
+              </div>
+            </div>
+            <div class="status-section" style="margin-top:0">
+              <div class="ss-title">Call History</div>
+              <div class="ss-body">
+                <div class="history-item"><div class="hist-dot"></div><div><div class="hist-text">First call attempt — No answer</div><div class="hist-time">27 Mar, 11:00 AM</div></div></div>
+                <div class="history-item"><div class="hist-dot"></div><div><div class="hist-text">Number assigned from HDFC Leads batch</div><div class="hist-time">26 Mar, 9:00 AM</div></div></div>
+              </div>
+            </div>
+            <div style="height:20px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ MY LEADS ══ -->
+      <div class="screen" id="s-leads">
+        <div class="app-header">
+          <div class="back-btn" onclick="gotoScreen('s-home')">←</div>
+          <h3>My Leads</h3>
+          <div class="header-icon" onclick="gotoScreen('s-add-lead')">➕</div>
+        </div>
+        <div class="scr-content mleads-body">
+          <div class="lead-card">
+            <div class="lc-top"><div><div class="lc-name">Priya Singh</div><div class="lc-date">28 Mar 2026, 9:45 AM</div></div><span class="tag t-new">New Lead</span></div>
+            <div class="lc-row"><span class="tag t-called">🏥 Health</span></div>
+            <div class="lc-detail">📱 +91 99001 22334</div>
+          </div>
+          <div class="lead-card">
+            <div class="lc-top"><div><div class="lc-name">Suresh Kumar</div><div class="lc-date">27 Mar 2026, 3:00 PM</div></div><span class="tag t-back">Proposal Sent</span></div>
+            <div class="lc-row"><span class="tag t-called">🚗 Motor</span></div>
+            <div class="lc-detail">📱 +91 88002 33445</div>
+          </div>
+          <div class="lead-card">
+            <div class="lc-top"><div><div class="lc-name">Meena Patel</div><div class="lc-date">25 Mar 2026, 11:00 AM</div></div><span class="tag t-interested">Policy Issued</span></div>
+            <div class="lc-row"><span class="tag t-called">❤️ Life</span></div>
+            <div class="lc-detail">📱 +91 77003 44556 &nbsp;•&nbsp; Commission: ₹1,200</div>
+          </div>
+          <div class="lead-card">
+            <div class="lc-top"><div><div class="lc-name">Ravi Sharma</div><div class="lc-date">22 Mar 2026, 2:30 PM</div></div><span class="tag t-called">Being Contacted</span></div>
+            <div class="lc-row"><span class="tag t-called">🏥 Health</span></div>
+            <div class="lc-detail">📱 +91 66004 55667</div>
+          </div>
+          <div style="height:20px"></div>
+        </div>
+        <div class="add-lead-fab" onclick="gotoScreen('s-add-lead')">➕</div>
+      </div>
+
+      <!-- ══ ADD LEAD ══ -->
+      <div class="screen" id="s-add-lead">
+        <div class="app-header">
+          <div class="back-btn" onclick="gotoScreen('s-leads')">←</div>
+          <h3>Add New Lead</h3>
+          <div></div>
+        </div>
+        <div class="scr-content add-lead-body">
+          <div class="form-card">
+            <div class="fc-title">👤 Customer Information</div>
+            <div class="inp-group"><label class="inp-label">Customer Name *</label><input class="inp" placeholder="Full name"></div>
+            <div class="inp-group"><label class="inp-label">Mobile Number *</label><input class="inp" type="tel" placeholder="+91 XXXXX XXXXX"></div>
+            <div class="inp-group" style="margin-bottom:0"><label class="inp-label">Email (optional)</label><input class="inp" type="email" placeholder="customer@email.com"></div>
+          </div>
+          <div class="form-card">
+            <div class="fc-title">🛡️ Insurance Type *</div>
+            <div class="type-grid">
+              <div class="type-opt selected" onclick="selectType(this)"><div class="to-icon">❤️</div><div class="to-label">Life</div></div>
+              <div class="type-opt" onclick="selectType(this)"><div class="to-icon">🏥</div><div class="to-label">Health</div></div>
+              <div class="type-opt" onclick="selectType(this)"><div class="to-icon">🚗</div><div class="to-label">Motor</div></div>
+            </div>
+          </div>
+          <div class="form-card">
+            <div class="fc-title">📝 Notes (optional)</div>
+            <textarea class="notes-inp" style="height:80px" placeholder="e.g. Customer is looking for term plan, budget ₹10,000/year"></textarea>
+          </div>
+          <button class="btn-main" style="margin:0 0 30px" onclick="submitLead()">Submit Lead →</button>
+        </div>
+      </div>
+
+      <!-- ══ COMMISSION ══ -->
+      <div class="screen" id="s-commission">
+        <div class="app-header">
+          <div class="back-btn" onclick="gotoScreen('s-home')">←</div>
+          <h3>My Commission</h3>
+          <div></div>
+        </div>
+        <div class="scr-content comm-body">
+          <div class="comm-summary">
+            <div class="cs-title">Total Earned (This Year)</div>
+            <div class="cs-amount">₹3,450</div>
+            <div class="cs-period">Jan 2026 – Mar 2026 &nbsp;•&nbsp; 3 Policies</div>
+          </div>
+          <div class="section-title">Commission Records</div>
+          <div class="comm-card"><div class="cc-icon" style="background:#dcfce7">❤️</div><div><div class="cc-name">Meena Patel</div><div class="cc-detail">Life Insurance &nbsp;•&nbsp; LIC India &nbsp;•&nbsp; 25 Mar 2026</div></div><div class="cc-amount">₹1,200</div></div>
+          <div class="comm-card"><div class="cc-icon" style="background:#dbeafe">🏥</div><div><div class="cc-name">Arun Nair</div><div class="cc-detail">Health Insurance &nbsp;•&nbsp; HDFC Life &nbsp;•&nbsp; 14 Feb 2026</div></div><div class="cc-amount">₹1,800</div></div>
+          <div class="comm-card"><div class="cc-icon" style="background:#ffedd5">🚗</div><div><div class="cc-name">Rakesh Gupta</div><div class="cc-detail">Motor Insurance &nbsp;•&nbsp; LIC India &nbsp;•&nbsp; 5 Jan 2026</div></div><div class="cc-amount">₹450</div></div>
+          <div class="alert" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:12px;margin-top:8px">ℹ️ &nbsp;Commission payments are made offline by the company. Contact admin for payment queries.</div>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+      <!-- ══ PROFILE ══ -->
+      <div class="screen" id="s-profile">
+        <div class="profile-header">
+          <div class="prof-avatar">👤</div>
+          <div class="prof-name">Rahul Sharma</div>
+          <div class="prof-id">Agent ID: INS-2026-0042</div>
+        </div>
+        <div class="scr-content profile-body">
+          <div style="background:#fff;border-radius:14px;border:1.5px solid #e2e8f0;padding:0 16px;margin-bottom:16px">
+            <div class="prow"><div class="pr-label">Mobile</div><div class="pr-value">+91 98765 43210</div></div>
+            <div class="prow"><div class="pr-label">Email</div><div class="pr-value">rahul@insure.com</div></div>
+            <div class="prow"><div class="pr-label">City</div><div class="pr-value">Mumbai, Maharashtra</div></div>
+            <div class="prow"><div class="pr-label">Role</div><div class="pr-value">Call Center Agent</div></div>
+            <div class="prow"><div class="pr-label">Joined</div><div class="pr-value">15 January 2026</div></div>
+            <div class="prow"><div class="pr-label">Account Status</div><div class="pr-value"><span class="tag t-interested">Active ✓</span></div></div>
+          </div>
+          <div style="background:#fff;border-radius:14px;border:1.5px solid #e2e8f0;padding:0 16px;margin-bottom:16px">
+            <div class="prow"><div class="pr-label">PAN Card</div><div class="pr-value"><span class="tag t-interested">Uploaded ✓</span></div></div>
+            <div class="prow"><div class="pr-label">Aadhaar Card</div><div class="pr-value"><span class="tag t-interested">Uploaded ✓</span></div></div>
+            <div class="prow"><div class="pr-label">POSP Certificate</div><div class="pr-value"><span class="tag t-interesting">Uploaded ✓</span></div></div>
+            <div class="prow"><div class="pr-label">T&amp;C Accepted</div><div class="pr-value"><span class="tag t-interested">28 Jan 2026 ✓</span></div></div>
+          </div>
+          <button class="btn-main" style="background:#ef4444" onclick="doMobLogout()">🚪 Logout</button>
+          <div style="height:20px"></div>
+        </div>
+      </div>
+
+    </div><!-- /screenWrap -->
+
+    <!-- BOTTOM NAV (hidden until login) -->
+    <div class="bottom-nav" id="bottomNav" style="display:none">
+      <div class="bnav-item active" id="bn-home" onclick="bnav('s-home','bn-home')"><div class="bicon">🏠</div>Home</div>
+      <div class="bnav-item" id="bn-numbers" onclick="bnav('s-numbers','bn-numbers')"><div class="bicon">📋</div>Numbers<div class="bbadge">8</div></div>
+      <div class="bnav-item" id="bn-leads" onclick="bnav('s-leads','bn-leads')"><div class="bicon">🎯</div>My Leads</div>
+      <div class="bnav-item" id="bn-profile" onclick="bnav('s-profile','bn-profile')"><div class="bicon">👤</div>Profile</div>
+    </div>
+
+  </div><!-- /phone-inner -->
+</div><!-- /phone-outer -->
+
+<!-- Desktop hint below phone -->
+<div class="desktop-hint">
+  <strong>Mobile App Prototype</strong> — Navigate using the bottom bar &amp; buttons above.<br>
+  On a real phone, open this URL in Chrome — it fills the full screen.<br>
+  The <strong>📞 Call Now</strong> button opens the phone dialer automatically.
+  <div class="url-hint">
+    🌐 Share URL after uploading to Netlify Drop → netlify.com/drop<br>
+    📱 Works on Android &amp; iPhone in browser (no app install needed for demo)
+  </div>
+</div>
+</div>
+
+<!-- Toast -->
+<div class="mob-toast" id="mtoast"></div>
+
+<script>
+let currentScreen = 's-splash';
+
+function gotoScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  currentScreen = id;
+  // sync bottom nav
+  const navMap = {'s-home':'bn-home','s-numbers':'bn-numbers','s-leads':'bn-leads','s-profile':'bn-profile'};
+  if(navMap[id]){
+    document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+    document.getElementById(navMap[id]).classList.add('active');
+  }
+}
+function bnav(screen, btnId){
+  document.querySelectorAll('.bnav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById(btnId).classList.add('active');
+  gotoScreen(screen);
+}
+function goOtp(){ gotoScreen('s-otp'); }
+function doOtpLogin(){
+  document.getElementById('bottomNav').style.display='flex';
+  gotoScreen('s-home');
+  mtoast('✅ Logged in successfully! Welcome, Rahul.');
+}
+function doMobLogout(){
+  document.getElementById('bottomNav').style.display='none';
+  gotoScreen('s-login');
+}
+function otpNext(el, nextId){
+  if(el.value.length===1){ const n=document.getElementById(nextId); if(n)n.focus(); }
+}
+function selectStatus(el, val){
+  el.closest('.status-opts').querySelectorAll('.sopt').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function saveStatus(){
+  const sel = document.querySelector('.sopt.selected');
+  const label = sel ? sel.querySelector('.sopt-label').textContent : 'Updated';
+  mtoast('✅ Status saved: ' + label + '!');
+  setTimeout(()=>gotoScreen('s-numbers'), 1200);
+}
+function selectType(el){
+  el.closest('.type-grid').querySelectorAll('.type-opt').forEach(t=>t.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function submitLead(){
+  mtoast('✅ Lead submitted to CRM successfully!');
+  setTimeout(()=>gotoScreen('s-leads'), 1200);
+}
+function mtoast(msg){
+  const t=document.getElementById('mtoast');
+  t.textContent=msg; t.style.display='block';
+  setTimeout(()=>{ t.style.display='none'; },2800);
+}
+// Auto-advance splash
+setTimeout(()=>{ if(currentScreen==='s-splash') gotoScreen('s-login'); }, 2200);
+</script>
+</body>
+</html>
